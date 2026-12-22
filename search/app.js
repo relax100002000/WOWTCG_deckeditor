@@ -467,7 +467,7 @@ var GAME = {
 	deckKey: 'wowsearch_deck', ZONES: ['hero','main','side'], ZLABEL: {hero:'英雄', main:'主牌組', side:'備牌 Side'}, ZMAX: {hero:1, main:MAIN_MIN, side:SIDE_MAX},
 	namesKey: 'WOWDeckNameList', codeKey: function(n){ return 'WOW_deck_' + n; },
 	zoneOf: function(c){ return isHero(c) ? 'hero' : target; },
-	check: function(c, z){ return limitReason(c, z, rowsOf('main'), rowsOf('side')); },
+	check: function(c, z){ return limitReason(c, z, heroOf(), rowsOf('main'), rowsOf('side')); },
 	add: function(c, art, z){ var e = {c: withArt(c, art)}; if(z == 'hero') deck.hero = [e]; else deck[z].push(e); },
 	sort: function(z){ deck[z].sort(function(a, b){ return cmpDeck(a.c, b.c); }); },
 	artsOf: function(c){ return artsOf(c); },

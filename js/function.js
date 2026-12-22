@@ -3,7 +3,7 @@
 	based on WIXOSS_deckeditor
 
 	加卡時只擋張數上限，其他構築規則只提示、不阻擋：
-	- 英雄 1 張（點別的英雄直接替換）
+	- 英雄 1 張（要先移出才能放入另一張）
 	- 主牌組最少 60 張（無上限）、備牌 (Side) 10 張
 	- 同名卡主牌組＋備牌合計 4 張（Unlimited 除外）
 	規則依據：Comprehensive Rules v7.4 section 100
@@ -139,7 +139,7 @@ function buildResultSlots()
 	var i, s0 = "", s1 = "";
 	for(i = 0; i < PAGE_SIZE; i++)
 	{
-		var tag = "<img id=\"rdeck_" + i + "\" class=\"deck-slot\" onmouseover=\"onmouseShow(this, 'search');\" onclick=\"addDeck(this)\" oncontextmenu=\"addDeck(this, 'side'); return false;\" alt=\"\" height=\"172px\" width=\"123px\" src=\"img/empty.jpg\"> ";
+		var tag = "<img id=\"rdeck_" + i + "\" class=\"deck-slot\" onmouseover=\"onmouseShow(this, 'search');\" onclick=\"addDeck(this)\" oncontextmenu=\"addDeck(this); return false;\" alt=\"\" height=\"172px\" width=\"123px\" src=\"img/empty.jpg\"> ";
 		if(i < PAGE_SIZE / 2) s0 += tag; else s1 += tag;
 	}
 	$("#resultRow0").html(s0);
@@ -318,14 +318,10 @@ function addCopy(zone, x)
 
 function addRow(row, zone)
 {
-	if(zone == "hero") heroArr = [row];
-	else
-	{
-		var why = limitReason(row, zone, mainArr, sideArr);
-		if(why) { toast(why); return; }
-		zoneArr(zone).push(row);
-		zoneArr(zone).sort(cmpDeck);
-	}
+	var why = limitReason(row, zone, heroArr[0], mainArr, sideArr);
+	if(why) { toast(why); return; }
+	zoneArr(zone).push(row);
+	zoneArr(zone).sort(cmpDeck);
 	deckChanged();
 	var bad = illegalReason(row, heroArr[0]);
 	if(bad) toast("⚠ " + row[NAME] + "：" + bad);
@@ -1019,6 +1015,10 @@ function showVersion()
 	str += "World of Warcraft TCG Deck Builder\n";
 	str += "(based on WIXOSS_deckeditor by ZZZ)\n";
 	str += "\n";
+	str += "20261222 v1.02\n";
+	str += "1.搜尋結果按右鍵改為依「加入到」的選擇加入 (原本固定加入備牌)\n";
+	str += "2.牌組已有英雄時不再直接取代，要先移出才能放入另一張\n";
+	str += "\n";
 	str += "20261222 v1.01\n";
 	str += "1.新增 search/index.html：手機版卡片搜尋＋組牌 (可安裝成 App)，牌組與本頁共用\n";
 	str += "2.卡片資料與版本選擇不再標示收錄系列、稀有度\n";
@@ -1174,10 +1174,10 @@ function openArtPicker(card, replace)
 			if(msg) msg.textContent = "已替換成：" + key;
 			return;
 		}
-		var before = mainArr.length + sideArr.length;
+		var before = heroArr.length + mainArr.length + sideArr.length;
 		pendingArtKey = key;
 		try { addDeck({alt: card[ID]}); } finally { pendingArtKey = null; }
-		if(mainArr.length + sideArr.length > before || isHero(card))
+		if(heroArr.length + mainArr.length + sideArr.length > before)
 		{
 			if(msg) msg.textContent = "已加入：" + key;
 			if(!modeBar) { closeArtPicker(); openArtPicker(card, null); var m2 = document.getElementById("artPickerMsg"); if(m2) m2.textContent = "已加入：" + key; }

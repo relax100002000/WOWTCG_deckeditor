@@ -303,9 +303,9 @@ function countByName(name, main, side)
 }
 
 // 加不進去的理由 (只擋張數)；可以加回傳 ""
-function limitReason(c, zone, main, side)
+function limitReason(c, zone, hero, main, side)
 {
-	if(isHero(c)) return "";
+	if(isHero(c)) return hero ? "英雄只能 1 張，請先移出目前的英雄（" + hero[NAME] + "）" : "";
 	if(zone == "side" && side.length >= SIDE_MAX) return "備牌最多 " + SIDE_MAX + " 張";
 	if(!isUnlimited(c) && countByName(c[NAME], main, side) >= SAME_NAME_MAX) return "同名卡最多 " + SAME_NAME_MAX + " 張（主牌組＋備牌）";
 	return "";
