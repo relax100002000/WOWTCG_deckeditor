@@ -43,6 +43,7 @@ const ART = 24;	// 牌組列才有：所選版本的卡號
 		(cardByName[n] = cardByName[n] || []).push(c);
 		ALT_ART[c[ID]].forEach(function(v) { artToId[v[0]] = c[ID]; artByUpper[v[0].toUpperCase()] = v[0]; });
 	});
+	for(var p in ART_NAME) { var k = nameKey(ART_NAME[p]); if(!cardByName[k]) cardByName[k] = [cardById[artToId[p]]]; }
 })();
 
 function escapeHtml(s)
@@ -84,8 +85,15 @@ function artRow(card)
 // kind: "-thumb" (480x670) / "" (745x1040) / "-flip" (背面)
 function artUrl(art, kind)
 {
+	var fix = IMG_FIX[art[0]];
+	if(fix && kind != "-flip") return IMG_FIX_BASE + (kind == "-thumb" ? "thumb/" + fix + "/344px-" + fix : fix);
 	return IMG_BASE + setByCode[setOf(art[0])][2] + "/" + art[2] + kind + ".avif";
 }
+
+// 是卡圖網址 (不是文字卡或本機圖)
+function isCardImg(src) { return src.indexOf(IMG_BASE) == 0 || src.indexOf(IMG_FIX_BASE) == 0; }
+
+function artName(card, pid) { return ART_NAME[pid || artRow(card)[0]] || card[NAME]; }
 
 function cardImgSrc(card, kind)
 {
@@ -99,7 +107,7 @@ document.addEventListener('error', function(e) {
 	var img = e.target;
 	if(!img || img.tagName !== 'IMG') return;
 	var src = img.getAttribute('src') || "";
-	if(src.indexOf(IMG_BASE) != 0) return;
+	if(!isCardImg(src)) return;
 	failedSrc[src] = true;
 	if(srcCard[src]) img.setAttribute('src', makePlaceholder(srcCard[src]));
 }, true);

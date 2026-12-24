@@ -63,6 +63,44 @@ var FACETS = [
 	{key:'mark', label:'陣營標記', values: allValues('mark').sort()},
 	{key:'set', label:'系列', values: SET_LIST.map(function(s){ return s[0]; }), scroll:true, labelOf:function(v){ return esc(setByCode[v][1]); }}
 ];
+/* ===== 稀有度（只在搜尋頁）：沒勾＝每張卡只顯示最低版本（同原本）；勾了＝搜尋結果改列出所選稀有度的各個版本（異圖各自一格） ===== */
+function variantsOf(c){
+	return ALT_ART[c[ID]].map(function(a){ return {art: a[0], rarity: a[1]}; });
+}
+var RARITY_ORDER = ["Common", "Uncommon", "Rare", "Epic", "Legendary"];
+CARDS.forEach(function(x){
+	x.vars = variantsOf(x.c).filter(function(r){ return r; });
+	if(x.vars.length) x.vars[0].base = true;
+	x.v.rarity = [];
+	x.vars.forEach(function(r){ if(r.rarity && x.v.rarity.indexOf(r.rarity) == -1) x.v.rarity.push(r.rarity); });
+});
+(function(){
+	var f = {key:'rarity', label:'稀有度', values: ordered(RARITY_ORDER, allValues('rarity')), scroll: allValues('rarity').length > 12};
+	var at = FACETS.map(function(f){ return f.key; }).indexOf("set");
+	if(at >= 0) FACETS.splice(at, 0, f); else FACETS.push(f);
+})();
+function variantRow(c, r){
+	if(r.art) return withArt(c, r.art);   // WoW TCG：版本記在 ART 欄（卡號欄維持原卡號），卡圖與卡號都跟著版本
+	var row = c.slice();
+	if(r.id) row[ID] = r.id;   // 有獨立卡號的異圖用自己的卡號；沒有的維持原卡號、只換卡圖
+	if(r.src != null) row[SRC] = r.src;
+	if(typeof RARE !== 'undefined') row[RARE] = r.rarity;
+	if(typeof RARITY !== 'undefined') row[RARITY] = r.rarity;
+	row.baseId = c[ID];
+	return row;
+}
+function expandRarity(out){
+	var sel = state.sel.rarity;
+	if(!sel || !sel.length) return out;
+	var res = [];
+	out.forEach(function(x){
+		x.vars.forEach(function(r){
+			if(sel.indexOf(r.rarity) == -1) return;
+			res.push(r.base ? x : Object.assign({}, x, {c: variantRow(x.c, r), variant: true}));
+		});
+	});
+	return res;
+}
 var MODE_HINT = {any:'任一：具有任一個所選項目即可。', all:'全部：所選項目都要有，可以多出其他項目。', exact:'完全一致：剛好就是所選項目，不能多也不能少。'};
 function facet(key){ return FACETS.filter(function(f){ return f.key == key; })[0]; }
 function visible(f){ return !f.show || f.show(); }
@@ -161,14 +199,14 @@ function parseQuery(q){
 function plain(t){ return String(t).replace(/<br>/g, ' '); }
 function hay(x, field, comments){
 	var c = x.c;
-	if(field == 'name') return norm(c[NAME]);
+	if(field == 'name') return norm([c[NAME]].concat(ALT_ART[c[ID]].map(function(a){ return ART_NAME[a[0]] || ''; })).join('\u0001'));
 	if(field == 'id') return norm(c[ID]);
 	if(field == 'memo') return norm(comments[c[ID]] || '');
 	if(field == 'text') return x.hay.t || (x.hay.t = norm(plain(c[TEXT] + '<br>' + c[BACK]).replace(/[{}]/g, '')));
 	if(!x.hay.a){
 		var words = c[TYPE].split('/').concat([c[FACTION], c[RACE], c[DTYPE]], csvList(c[CLASS])).map(function(w){ return ZH[w] || ''; });
 		x.hay.a = norm([c[ID], c[NAME], c[TYPE], c[PREFIX], c[SUBTYPE], c[FACTION], c[RACE], c[CLASS], c[TALENT], c[PROF], c[LIMIT], c[INSTANT] ? 'Instant' : '',
-			plain(c[TEXT] + '<br>' + c[BACK]).replace(/[{}]/g, ''), words.join(' '), ALT_ART[c[ID]].map(function(a){ return a[0]; }).join(' ')].join('\u0001'));
+			plain(c[TEXT] + '<br>' + c[BACK]).replace(/[{}]/g, ''), words.join(' '), ALT_ART[c[ID]].map(function(a){ return a[0] + ' ' + (ART_NAME[a[0]] || ''); }).join(' ')].join('\u0001'));
 	}
 	return x.hay.a + '\u0001' + norm(comments[c[ID]] || '');
 }
@@ -206,9 +244,9 @@ var counts = {};
 function compute(){
 	var terms = parseQuery(state.q), comments = {};
 	if(terms.length){ for(var k = 0; k < localStorage.length; k++){ var key = localStorage.key(k); if(key && key.slice(-CMT.length) == CMT) comments[key.slice(0, -CMT.length)] = localStorage.getItem(key) || ''; } }
-	// 「目前牌組可用」：已選英雄時不列其他英雄（種類只選英雄時除外，方便換英雄）
-	var ctx = deckCtx(), onlyHero = state.sel.type.length == 1 && state.sel.type[0] == 'Hero';
-	CARDS.forEach(function(x){ x.v.use = (isHero(x.c) ? (!ctx.hero || onlyHero) : usableInDeck(x.c, ctx)) ? ['1'] : []; });
+	// 「目前牌組可用」：英雄卡一律列出
+	var ctx = deckCtx();
+	CARDS.forEach(function(x){ x.v.use = isHero(x.c) || usableInDeck(x.c, ctx) ? ['1'] : []; });
 	var act = FACETS.filter(isActive), out = [];
 	counts = {}; FACETS.forEach(function(f){ counts[f.key] = {}; });
 	function add(f, x){ if(f.range) return; x.v[f.key].forEach(function(v){ counts[f.key][v] = (counts[f.key][v] || 0) + 1; }); }
@@ -230,7 +268,7 @@ function compute(){
 			return r ? r * d : a.idx - b.idx;
 		});
 	}
-	return out;
+	return expandRarity(out);
 }
 
 /* ===== 畫面 ===== */
@@ -285,7 +323,7 @@ function cardTile(x, i){
 	var c = x.c, h = '';
 	var dn = deckCopies(c);
 	return '<button class="card" data-idx="' + i + '"><div class="imgwrap' + h + banCls(c) + '"><img loading="lazy" decoding="async" src="' + esc(thumb(c)) + '" alt="">' + (dn ? '<span class="inDeck">×' + dn + '</span>' : '') + '</div>' +
-		'<div class="cap"><div class="cid">' + esc(c[ID]) + '</div><div class="cname">' + esc(c[NAME]) + '</div></div></button>';
+		'<div class="cap"><div class="cid">' + esc(deckCardId(c)) + '</div><div class="cname">' + esc(c[NAME]) + '</div></div></button>';
 }
 var RES = [];
 function renderMore(){
@@ -401,15 +439,15 @@ function fullSrc(c, key, back){ return cardImgSrc(withArt(c, key), back ? '-flip
 function showDetail(idx, card){
 	currentIdx = idx;
 	var d = card || results[idx], arts = artsOf(d);
-	el('detailTitle').textContent = d[ID];
+	el('detailTitle').textContent = deckCardId(d);
 	var cm = localStorage.getItem(d[ID] + CMT) || '';
 	el('detailBody').innerHTML =
 		'<div class="navrow"><button class="btn" id="prevCard"' + (idx <= 0 ? ' disabled' : '') + '>‹ 上一張</button>' +
 		'<span class="note">' + (idx < 0 ? '不在搜尋結果中' : (idx + 1) + ' / ' + results.length) + '</span>' +
 		'<button class="btn" id="nextCard"' + (idx < 0 || idx >= results.length - 1 ? ' disabled' : '') + '>下一張 ›</button></div>' +
-		'<img class="detail-img" id="detailImg" src="' + esc(fullSrc(d, d[ID])) + '" alt="' + esc(d[ID]) + '">' +
+		'<img class="detail-img" id="detailImg" src="' + esc(fullSrc(d, deckCardId(d))) + '" alt="' + esc(d[ID]) + '">' +
 		'<button class="btn" id="flipBtn" style="width:100%;margin:-4px 0 12px">看背面</button>' +
-		altArtBlock(arts) +
+		altArtBlock(arts, deckCardId(d)) +
 		deckRowHtml() +
 		infoTable(d) +
 		'<div class="comment"><h3>註解（與 deckeditor 共用，可被關鍵字搜尋）</h3><textarea id="comment">' + esc(cm) + '</textarea>' +
@@ -426,15 +464,15 @@ function showDetail(idx, card){
 	};
 	openSheet('detailSheet');
 }
-function altArtBlock(arts){
+function altArtBlock(arts, curKey){
 	if(arts.length <= 1) return '';
 	return '<div class="altart"><button class="btn" id="altArtBtn">🖼 看所有版本（' + arts.length + ' 張）</button>' +
 		'<div class="altart-grid" id="altArtGrid" hidden>' + arts.map(function(a, k){
-			return '<button class="altart-item' + (k == 0 ? ' on' : '') + '" data-k="' + k + '"><img loading="lazy" src="' + esc(a.src) + '" alt=""><span>' + esc(a.key) + '</span></button>';
+			return '<button class="altart-item' + ((curKey ? a.key == curKey : k == 0) ? ' on' : '') + '" data-k="' + k + '"><img loading="lazy" src="' + esc(a.src) + '" alt=""><span>' + esc(a.key) + (ART_NAME[a.key] ? '<br>' + esc(ART_NAME[a.key]) : '') + '</span></button>';
 		}).join('') + '</div></div>';
 }
 function wireAltArt(c, arts){
-	var cur = arts[0], back = false, flip = el('flipBtn'), btn = el('altArtBtn');
+	var cur = arts.filter(function(a){ return a.key == deckCardId(c); })[0] || arts[0], back = false, flip = el('flipBtn'), btn = el('altArtBtn');
 	function show(){
 		flip.hidden = !cur.flip;
 		flip.textContent = back ? '看正面' : '看背面';

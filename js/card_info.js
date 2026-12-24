@@ -11748,3 +11748,9 @@ const ALT_ART = {
 "ROF-196":[["ROF-196","Rare","196-ashenvale",0]],
 "ROF-197":[["ROF-197","Rare","197-mulgore",0]]
 };
+
+// CardCarp 沒有圖的版本改用 Warcraft Wiki 的掃描圖: 版本卡號 → 檔名
+const IMG_FIX_BASE = "https://warcraft.wiki.gg/images/";
+const IMG_FIX = {"BEP10-001":"Lord_of_Icecrown_TCG_Card.png","WOE-189":"War_Party_Hitching_Post_TCG_Loot_Card.png"};
+// 卡面印的卡名與原卡不同的版本
+const ART_NAME = {"BEP10-001":"Lord of Icecrown"};

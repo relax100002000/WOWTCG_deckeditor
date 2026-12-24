@@ -165,7 +165,7 @@ function haystack(c)
 	var h = [c[ID], c[NAME], c[TYPE], c[PREFIX], c[SUBTYPE], c[FACTION], c[RACE], c[CLASS], c[TALENT], c[PROF], c[LIMIT], c[INSTANT] ? "Instant" : "",
 		(c[TEXT] + " " + c[BACK]).replace(/<br>/g, " ").replace(/[{}]/g, ""),
 		words.map(function(w) { return ZH[w] || ""; }).join(" "),
-		ALT_ART[c[ID]].map(function(a) { return a[0]; }).join(" ")].join(" ");
+		ALT_ART[c[ID]].map(function(a) { return a[0] + " " + (ART_NAME[a[0]] || ""); }).join(" ")].join(" ");
 	return hayCache[c[ID]] = nameKey(h);
 }
 
@@ -207,8 +207,7 @@ function search(keepPage)
 		})) continue;
 
 		if(onlyLegal && isBanned(c)) continue;
-		// 已選英雄時不列其他英雄 (只勾「英雄」時除外，方便換英雄)
-		if(onlyHero && ctx.hero && (isHero(c) ? types.length > 1 : !usableInDeck(c, ctx))) continue;
+		if(onlyHero && ctx.hero && !isHero(c) && !usableInDeck(c, ctx)) continue;
 
 		if(keywords.length > 0)
 		{
@@ -508,7 +507,7 @@ function setBigPic(card, kind)
 {
 	var seq = ++bigPicSeq, full = cardImgSrc(card, kind);
 	$("#big_pic").attr("src", cardImgSrc(card, kind + "-thumb")).attr("alt", card[ID]);
-	if(full.indexOf(IMG_BASE) != 0) return;
+	if(!isCardImg(full)) return;
 	var pre = new Image();
 	pre.onload = function() { if(seq == bigPicSeq) $("#big_pic").attr("src", full); };
 	pre.src = full;
@@ -559,7 +558,7 @@ function showInfotable(c)
 
 	var art = artRow(c), arts = ALT_ART[c[ID]];
 	str += infoRow("卡號", escapeHtml(art[0]) + (arts.length > 1 ? "　<span class='sub-note'>（點卡圖：共 " + arts.length + " 個版本）</span>" : ""));
-	str += infoRow("卡名", "<b>" + escapeHtml(c[NAME]) + "</b>");
+	str += infoRow("卡名", "<b>" + escapeHtml(artName(c)) + "</b>" + (artName(c) != c[NAME] ? "<br><span class='sub-note'>（＝ " + escapeHtml(c[NAME]) + "）</span>" : ""));
 	str += infoRow("種類", escapeHtml([c[PREFIX], c[INSTANT] ? "Instant" : "", c[TYPE]].filter(function(s) { return s; }).join(" ")) + "（" + c[TYPE].split("/").map(function(t) { return ZH[t]; }).join("／") + "）" +
 		(c[SUBTYPE] ? "<br>" + escapeHtml(c[SUBTYPE].replace(/,/g, " ")) : "") + (c[LIMIT] ? "<br>" + escapeHtml(c[LIMIT]) : ""));
 	if(c[FACTION]) str += infoRow("陣營", chip(c[FACTION] == "Horde" ? "#a31515" : "#1f4fa3", zhLabel(c[FACTION])));
@@ -1014,6 +1013,12 @@ function showVersion()
 	var str = "";
 	str += "World of Warcraft TCG Deck Builder\n";
 	str += "(based on WIXOSS_deckeditor by ZZZ)\n";
+	str += "\n";
+	str += "20261224 v1.04\n";
+	str += "1.補上 BEP10-001、WOE-189 的卡圖 (改用 Warcraft Wiki)\n";
+	str += "2.BEP10-001 顯示卡面卡名 Lord of Icecrown，也可用此名搜尋\n";
+	str += "3.選英雄後卡池不再自動改變：「只顯示可用的卡」預設不勾選，勾選時也照樣列出英雄\n";
+	str += "4.search/ 新增稀有度篩選\n";
 	str += "\n";
 	str += "20261222 v1.02\n";
 	str += "1.搜尋結果按右鍵改為依「加入到」的選擇加入 (原本固定加入備牌)\n";

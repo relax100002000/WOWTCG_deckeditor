@@ -194,6 +194,14 @@ def bans(fmt):
     return sorted(res)
 
 
+EXTRA = """
+// CardCarp 沒有圖的版本改用 Warcraft Wiki 的掃描圖: 版本卡號 → 檔名
+const IMG_FIX_BASE = "https://warcraft.wiki.gg/images/";
+const IMG_FIX = {"BEP10-001":"Lord_of_Icecrown_TCG_Card.png","WOE-189":"War_Party_Hitching_Post_TCG_Loot_Card.png"};
+// 卡面印的卡名與原卡不同的版本
+const ART_NAME = {"BEP10-001":"Lord of Icecrown"};
+"""
+
 J = lambda x: json.dumps(x, ensure_ascii=False, separators=(",", ":"))
 cols = "ID NAME TYPE PREFIX SUBTYPE FACTION RACE CLASS ICON TALENT PROF COST ATK DTYPE HP DEF STRIKE CAPTURE INSTANT LIMIT RARITY REQ TEXT BACK".split()
 assert len(cols) == len(rows[0])
@@ -212,6 +220,7 @@ with open(OUT, "w", encoding="utf-8", newline="\n") as fp:
     fp.write("// 禁卡 (cardcarp-wow data/format)\nconst BAN_CLASSIC = " + J(bans("classic")) + ";\nconst BAN_CONTEMPORARY = " + J(bans("contemporary")) + ";\n\n")
     fp.write("const cardData = [\n" + ",\n".join("\t" + J(r) for r in rows) + "\n];\n\n")
     fp.write("// 各版本: ALT_ART[卡號] = [[版本卡號, 稀有度, 圖檔名, 有背面圖], ...] 依發售順\nconst ALT_ART = {\n" + ",\n".join(J(r[0]) + ":" + J(alt[r[0]]) for r in rows) + "\n};\n")
+    fp.write(EXTRA)
 print(len(rows), "cards", sum(map(len, alt.values())), "printings", len(set_rows), "sets")
 if "--decks" in sys.argv:   # 測試用: 官方預組
     pid = {}
