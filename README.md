@@ -49,6 +49,9 @@ python tools/build_card_info.py <cardcarp-wow 路徑>
 ```
 
 ## Release note
+20261224 v1.05
+1. search/：卡圖讀取失敗時自動重試（隔 1.5／4／8 秒，仍失敗則捲回畫面時再試），修正手機快速滑動時部分卡圖讀不出來
+
 20261224 v1.04
 1. 補上 BEP10-001、WOE-189 的卡圖（CardCarp 沒有圖，改用 Warcraft Wiki 掃描圖；`IMG_FIX`）。
 2. BEP10-001 是 The Lich King 的改名異圖版，顯示卡面卡名 Lord of Icecrown，也可用此名搜尋（`ART_NAME`）。
